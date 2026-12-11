@@ -1,7 +1,9 @@
 
 package com.example.movie.controller;
 
+import com.example.movie.dto.request.LoginRequest;
 import com.example.movie.dto.request.RegisterRequest;
+import com.example.movie.dto.response.AuthResponse;
 import com.example.movie.dto.response.UserResponse;
 import com.example.movie.service.AuthService;
 import jakarta.validation.Valid;
@@ -26,5 +28,14 @@ public class AuthController {
         return ResponseEntity
                 .status(HttpStatus.CREATED)
                 .body(response);
+    }
+
+    @PostMapping("/login")
+    public ResponseEntity<AuthResponse> login(
+            @Valid @RequestBody LoginRequest request) {
+
+        AuthResponse response = authService.login(request);
+
+        return ResponseEntity.ok(response);
     }
 }
