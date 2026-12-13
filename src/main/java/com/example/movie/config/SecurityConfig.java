@@ -1,4 +1,3 @@
-
 package com.example.movie.config;
 
 import com.example.movie.filter.JwtAuthenticationFilter;
@@ -32,15 +31,51 @@ public class SecurityConfig {
 
         http
                 .csrf(csrf -> csrf.disable())
+
                 .sessionManagement(session -> session
                         .sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+
                 .authorizeHttpRequests(auth -> auth
+
+                        // Public authentication endpoints
                         .requestMatchers(
                                 HttpMethod.POST,
                                 "/api/v1/auth/register",
                                 "/api/v1/auth/login")
                         .permitAll()
+
+                        // Admin dashboard
+                        .requestMatchers("/api/v1/admin/**")
+                        .hasRole("ADMIN")
+
+                        // Movie browsing
+                        .requestMatchers(
+                                HttpMethod.GET,
+                                "/api/v1/movies",
+                                "/api/v1/movies/**")
+                        .authenticated()
+
+                        // Create movie
+                        .requestMatchers(
+                                HttpMethod.POST,
+                                "/api/v1/movies")
+                        .hasRole("ADMIN")
+
+                        // Update movie
+                        .requestMatchers(
+                                HttpMethod.PUT,
+                                "/api/v1/movies/**")
+                        .hasRole("ADMIN")
+
+                        // Delete movie
+                        .requestMatchers(
+                                HttpMethod.DELETE,
+                                "/api/v1/movies/**")
+                        .hasRole("ADMIN")
+
+                        // All other endpoints require authentication
                         .anyRequest().authenticated())
+
                 .addFilterBefore(
                         jwtAuthenticationFilter,
                         UsernamePasswordAuthenticationFilter.class);
