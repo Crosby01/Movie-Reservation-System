@@ -73,7 +73,31 @@ public class SecurityConfig {
                                 "/api/v1/movies/**")
                         .hasRole("ADMIN")
 
+
+                        // Genre endpoints
+                                        .requestMatchers(HttpMethod.GET,
+                                                        "/api/v1/genres",
+                                                        "/api/v1/genres/**")
+                                        .authenticated()
+                                        .requestMatchers("/api/v1/genres/**").hasRole("ADMIN")
+
                         // All other endpoints require authentication
+
+                        // Cinema endpoints
+                                        .requestMatchers(
+                                                        HttpMethod.GET,
+                                                        "/api/v1/cinemas",
+                                                        "/api/v1/cinemas/**",
+                                                        "/api/v1/auditoriums",
+                                                        "/api/v1/auditoriums/**")
+                                        .authenticated()
+
+                                        .requestMatchers(
+                                                        "/api/v1/cinemas",
+                                                        "/api/v1/cinemas/**",
+                                                        "/api/v1/auditoriums",
+                                                        "/api/v1/auditoriums/**")
+                                        .hasRole("ADMIN")
                         .anyRequest().authenticated())
 
                 .addFilterBefore(

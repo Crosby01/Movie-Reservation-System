@@ -15,6 +15,9 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.stream.Collectors;
 
+
+import java.util.NoSuchElementException;
+
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
@@ -70,5 +73,32 @@ public class GlobalExceptionHandler {
                 details);
 
         return ResponseEntity.status(status).body(response);
+    }
+
+    
+    @ExceptionHandler(NoSuchElementException.class)
+    public ResponseEntity<ApiErrorResponse> handleNotFound(
+                    NoSuchElementException exception) {
+
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                            .body(new ApiErrorResponse(
+                                            Instant.now(),
+                                            404,
+                                            "Not Found",
+                                            exception.getMessage(),
+                                            null));
+    }
+
+    @ExceptionHandler(IllegalStateException.class)
+    public ResponseEntity<ApiErrorResponse> handleConflict(
+                    IllegalStateException exception) {
+
+            return ResponseEntity.status(HttpStatus.CONFLICT)
+                            .body(new ApiErrorResponse(
+                                            Instant.now(),
+                                            409,
+                                            "Conflict",
+                                            exception.getMessage(),
+                                            null));
     }
 }
