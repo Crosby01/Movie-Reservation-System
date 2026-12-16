@@ -1,3 +1,4 @@
+
 package com.example.movie.config;
 
 import com.example.movie.filter.JwtAuthenticationFilter;
@@ -16,94 +17,113 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 @RequiredArgsConstructor
 public class SecurityConfig {
 
-    private final JwtAuthenticationFilter jwtAuthenticationFilter;
+        private final JwtAuthenticationFilter jwtAuthenticationFilter;
 
-    @Bean
-    public AuthenticationManager authenticationManager(
-            AuthenticationConfiguration configuration) throws Exception {
+        @Bean
+        public AuthenticationManager authenticationManager(
+                        AuthenticationConfiguration configuration) throws Exception {
+                return configuration.getAuthenticationManager();
+        }
 
-        return configuration.getAuthenticationManager();
-    }
+        @Bean
+        public SecurityFilterChain securityFilterChain(HttpSecurity http)
+                        throws Exception {
 
-    @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http)
-            throws Exception {
+                http
+                                .csrf(csrf -> csrf.disable())
 
-        http
-                .csrf(csrf -> csrf.disable())
+                                .sessionManagement(session -> session
+                                                .sessionCreationPolicy(SessionCreationPolicy.STATELESS))
 
-                .sessionManagement(session -> session
-                        .sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                                .authorizeHttpRequests(auth -> auth
 
-                .authorizeHttpRequests(auth -> auth
+                                                // Public authentication endpoints
+                                                .requestMatchers(
+                                                                HttpMethod.POST,
+                                                                "/api/v1/auth/register",
+                                                                "/api/v1/auth/login")
+                                                .permitAll()
 
-                        // Public authentication endpoints
-                        .requestMatchers(
-                                HttpMethod.POST,
-                                "/api/v1/auth/register",
-                                "/api/v1/auth/login")
-                        .permitAll()
+                                                // Admin endpoints
+                                                .requestMatchers("/api/v1/admin/**")
+                                                .hasRole("ADMIN")
 
-                        // Admin dashboard
-                        .requestMatchers("/api/v1/admin/**")
-                        .hasRole("ADMIN")
+                                                // Public movie browsing
+                                                .requestMatchers(
+                                                                HttpMethod.GET,
+                                                                "/api/v1/movies",
+                                                                "/api/v1/movies/**")
+                                                .permitAll()
 
-                        // Movie browsing
-                        .requestMatchers(
-                                HttpMethod.GET,
-                                "/api/v1/movies",
-                                "/api/v1/movies/**")
-                        .authenticated()
+                                                // Movie management
+                                                .requestMatchers(
+                                                                "/api/v1/movies",
+                                                                "/api/v1/movies/**")
+                                                .hasRole("ADMIN")
 
-                        // Create movie
-                        .requestMatchers(
-                                HttpMethod.POST,
-                                "/api/v1/movies")
-                        .hasRole("ADMIN")
+                                                // Public genre browsing
+                                                .requestMatchers(
+                                                                HttpMethod.GET,
+                                                                "/api/v1/genres",
+                                                                "/api/v1/genres/**")
+                                                .permitAll()
 
-                        // Update movie
-                        .requestMatchers(
-                                HttpMethod.PUT,
-                                "/api/v1/movies/**")
-                        .hasRole("ADMIN")
+                                                // Genre management
+                                                .requestMatchers(
+                                                                "/api/v1/genres",
+                                                                "/api/v1/genres/**")
+                                                .hasRole("ADMIN")
 
-                        // Delete movie
-                        .requestMatchers(
-                                HttpMethod.DELETE,
-                                "/api/v1/movies/**")
-                        .hasRole("ADMIN")
+                                                // Public cinema and auditorium browsing
+                                                .requestMatchers(
+                                                                HttpMethod.GET,
+                                                                "/api/v1/cinemas",
+                                                                "/api/v1/cinemas/**",
+                                                                "/api/v1/auditoriums",
+                                                                "/api/v1/auditoriums/**")
+                                                .permitAll()
 
+                                                // Cinema and auditorium management
+                                                .requestMatchers(
+                                                                "/api/v1/cinemas",
+                                                                "/api/v1/cinemas/**",
+                                                                "/api/v1/auditoriums",
+                                                                "/api/v1/auditoriums/**")
+                                                .hasRole("ADMIN")
 
-                        // Genre endpoints
-                                        .requestMatchers(HttpMethod.GET,
-                                                        "/api/v1/genres",
-                                                        "/api/v1/genres/**")
-                                        .authenticated()
-                                        .requestMatchers("/api/v1/genres/**").hasRole("ADMIN")
+                                                // Public seat layout browsing
+                                                .requestMatchers(
+                                                                HttpMethod.GET,
+                                                                "/api/v1/seats",
+                                                                "/api/v1/seats/**")
+                                                .permitAll()
 
-                        // All other endpoints require authentication
+                                                // Seat management
+                                                .requestMatchers(
+                                                                "/api/v1/seats",
+                                                                "/api/v1/seats/**")
+                                                .hasRole("ADMIN")
 
-                        // Cinema endpoints
-                                        .requestMatchers(
-                                                        HttpMethod.GET,
-                                                        "/api/v1/cinemas",
-                                                        "/api/v1/cinemas/**",
-                                                        "/api/v1/auditoriums",
-                                                        "/api/v1/auditoriums/**")
-                                        .authenticated()
+                                                // All remaining endpoints require authentication
 
-                                        .requestMatchers(
-                                                        "/api/v1/cinemas",
-                                                        "/api/v1/cinemas/**",
-                                                        "/api/v1/auditoriums",
-                                                        "/api/v1/auditoriums/**")
-                                        .hasRole("ADMIN")
-                        .anyRequest().authenticated())
+                                                // Public showtime browsing
+                                                .requestMatchers(
+                                                                HttpMethod.GET,
+                                                                "/api/v1/showtimes",
+                                                                "/api/v1/showtimes/**")
+                                                .permitAll()
 
-                .addFilterBefore(
-                        jwtAuthenticationFilter,
-                        UsernamePasswordAuthenticationFilter.class);
+                                                // Showtime management
+                                                .requestMatchers(
+                                                                "/api/v1/showtimes",
+                                                                "/api/v1/showtimes/**")
+                                                .hasRole("ADMIN")
+                                                .anyRequest().authenticated())
 
-        return http.build();
-    }
+                                .addFilterBefore(
+                                                jwtAuthenticationFilter,
+                                                UsernamePasswordAuthenticationFilter.class);
+
+                return http.build();
+        }
 }
