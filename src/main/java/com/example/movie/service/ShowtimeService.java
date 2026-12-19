@@ -52,7 +52,7 @@ public class ShowtimeService {
         showtime.setTicketPrice(request.ticketPrice());
         showtime.setStatus(ShowtimeStatus.SCHEDULED);
 
-        return toResponse(showtimeRepository.save(showtime));
+        return toResponse(showtimeRepository.saveAndFlush(showtime));
     }
 
     @Transactional(readOnly = true)
@@ -134,7 +134,7 @@ public class ShowtimeService {
         showtime.setEndsAt(request.endsAt());
         showtime.setTicketPrice(request.ticketPrice());
 
-        return toResponse(showtimeRepository.save(showtime));
+        return toResponse(showtimeRepository.saveAndFlush(showtime));
     }
 
     public ShowtimeResponse cancelShowtime(Long id) {

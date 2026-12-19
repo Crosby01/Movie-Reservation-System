@@ -1,6 +1,9 @@
 
 package com.example.movie.exception;
 
+import com.example.movie.dto.response.ApiErrorResponse;
+
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.AuthenticationException;
@@ -8,97 +11,121 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
-import com.example.movie.dto.response.ApiErrorResponse;
-
+import java.sql.SQLException;
 import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.Map;
-import java.util.stream.Collectors;
-
-
 import java.util.NoSuchElementException;
+import java.util.stream.Collectors;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
-    @ExceptionHandler(MethodArgumentNotValidException.class)
-    public ResponseEntity<ApiErrorResponse> handleValidation(
-            MethodArgumentNotValidException exception) {
+        @ExceptionHandler(MethodArgumentNotValidException.class)
+        public ResponseEntity<ApiErrorResponse> handleValidation(
+                        MethodArgumentNotValidException exception) {
 
-        Map<String, String> errors = exception.getBindingResult()
-                .getFieldErrors()
-                .stream()
-                .collect(Collectors.toMap(
-                        error -> error.getField(),
-                        error -> error.getDefaultMessage(),
-                        (first, second) -> first,
-                        LinkedHashMap::new));
+                Map<String, String> errors = exception.getBindingResult()
+                                .getFieldErrors()
+                                .stream()
+                                .collect(Collectors.toMap(
+                                                error -> error.getField(),
+                                                error -> error.getDefaultMessage(),
+                                                (first, second) -> first,
+                                                LinkedHashMap::new));
 
-        return buildResponse(
-                HttpStatus.BAD_REQUEST,
-                "Validation failed",
-                errors);
-    }
+                return buildResponse(
+                                HttpStatus.BAD_REQUEST,
+                                "Validation failed",
+                                errors);
+        }
 
-    @ExceptionHandler(AuthenticationException.class)
-    public ResponseEntity<ApiErrorResponse> handleAuthentication(
-            AuthenticationException exception) {
+        @ExceptionHandler(AuthenticationException.class)
+        public ResponseEntity<ApiErrorResponse> handleAuthentication(
+                        AuthenticationException exception) {
 
-        return buildResponse(
-                HttpStatus.UNAUTHORIZED,
-                "Invalid email or password",
-                Map.of());
-    }
+                return buildResponse(
+                                HttpStatus.UNAUTHORIZED,
+                                "Invalid email or password",
+                                Map.of());
+        }
 
-    @ExceptionHandler(IllegalArgumentException.class)
-    public ResponseEntity<ApiErrorResponse> handleBadRequest(
-            IllegalArgumentException exception) {
+        @ExceptionHandler(IllegalArgumentException.class)
+        public ResponseEntity<ApiErrorResponse> handleBadRequest(
+                        IllegalArgumentException exception) {
 
-        return buildResponse(
-                HttpStatus.CONFLICT,
-                exception.getMessage(),
-                Map.of());
-    }
+                return buildResponse(
+                                HttpStatus.CONFLICT,
+                                exception.getMessage(),
+                                Map.of());
+        }
 
-    private ResponseEntity<ApiErrorResponse> buildResponse(
-            HttpStatus status,
-            String message,
-            Map<String, String> details) {
+        @ExceptionHandler(NoSuchElementException.class)
+        public ResponseEntity<ApiErrorResponse> handleNotFound(
+                        NoSuchElementException exception) {
 
-        ApiErrorResponse response = new ApiErrorResponse(
-                Instant.now(),
-                status.value(),
-                status.getReasonPhrase(),
-                message,
-                details);
+                return buildResponse(
+                                HttpStatus.NOT_FOUND,
+                                exception.getMessage(),
+                                Map.of());
+        }
 
-        return ResponseEntity.status(status).body(response);
-    }
+        @ExceptionHandler(IllegalStateException.class)
+        public ResponseEntity<ApiErrorResponse> handleConflict(
+                        IllegalStateException exception) {
 
-    
-    @ExceptionHandler(NoSuchElementException.class)
-    public ResponseEntity<ApiErrorResponse> handleNotFound(
-                    NoSuchElementException exception) {
+                return buildResponse(
+                                HttpStatus.CONFLICT,
+                                exception.getMessage(),
+                                Map.of());
+        }
 
-            return ResponseEntity.status(HttpStatus.NOT_FOUND)
-                            .body(new ApiErrorResponse(
-                                            Instant.now(),
-                                            404,
-                                            "Not Found",
-                                            exception.getMessage(),
-                                            null));
-    }
+        @ExceptionHandler(DataIntegrityViolationException.class)
+        public ResponseEntity<ApiErrorResponse> handleDataIntegrityViolation(
+                        DataIntegrityViolationException exception) {
 
-    @ExceptionHandler(IllegalStateException.class)
-    public ResponseEntity<ApiErrorResponse> handleConflict(
-                    IllegalStateException exception) {
+                if (hasSqlState(exception, "23P01")) {
+                        return buildResponse(
+                                        HttpStatus.CONFLICT,
+                                        "This auditorium already has an overlapping screening",
+                                        Map.of());
+                }
 
-            return ResponseEntity.status(HttpStatus.CONFLICT)
-                            .body(new ApiErrorResponse(
-                                            Instant.now(),
-                                            409,
-                                            "Conflict",
-                                            exception.getMessage(),
-                                            null));
-    }
+                return buildResponse(
+                                HttpStatus.CONFLICT,
+                                "The operation violates a database constraint",
+                                Map.of());
+        }
+
+        private boolean hasSqlState(Throwable exception, String expectedState) {
+
+                Throwable current = exception;
+
+                while (current != null) {
+
+                        if (current instanceof SQLException sqlException
+                                        && expectedState.equals(sqlException.getSQLState())) {
+                                return true;
+                        }
+
+                        current = current.getCause();
+                }
+
+                return false;
+        }
+
+        private ResponseEntity<ApiErrorResponse> buildResponse(
+                        HttpStatus status,
+                        String message,
+                        Map<String, String> details) {
+
+                ApiErrorResponse response = new ApiErrorResponse(
+                                Instant.now(),
+                                status.value(),
+                                status.getReasonPhrase(),
+                                message,
+                                details);
+
+                return ResponseEntity.status(status).body(response);
+        }
 }
